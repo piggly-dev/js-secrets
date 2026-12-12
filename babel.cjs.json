@@ -11,7 +11,7 @@
 		],
 		[
 			"@babel/preset-typescript",
-			{ "rewriteImportExtensions": true, "tsconfig": "./tsconfig.cjs.json" }
+			{ "rewriteImportExtensions": true }
 		]
 	],
 	"plugins": [
@@ -27,8 +27,7 @@
 				"transformFunctions": ["require", "import"],
 				"stripExtensions": [".ts"]
 			}
-		],
-		"babel-plugin-add-import-extension"
+		]
 	],
 	"sourceMaps": "inline"
 }

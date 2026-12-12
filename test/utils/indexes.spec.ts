@@ -1,8 +1,9 @@
 import path from 'node:path';
 
+import type { VersionedKey } from '@/types/index.js';
+
 import { versionExists, readAll, readKey, remove, write } from '@/utils/indexes.js';
 import { writeFile, readFile } from '@/utils/file.js';
-import { VersionedKey } from '@/types/index.js';
 
 jest.mock('@/utils/file.js', () => ({
 	readFile: jest.fn(),

@@ -1,4 +1,5 @@
-import { TransformCallback, Transform } from 'node:stream';
+import type { TransformCallback } from 'node:stream';
+import { Transform } from 'node:stream';
 import crypto from 'node:crypto';
 
 import { sha256 } from '@noble/hashes/sha2.js';

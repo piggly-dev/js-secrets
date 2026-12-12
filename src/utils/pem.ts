@@ -54,6 +54,34 @@ export const derOidEd25519 = (): Buffer => {
 };
 
 /**
+ * Convert a DER buffer to a OID ML-DSA-65 (2.16.840.1.101.3.4.3.18),
+ * as defined by NIST CSOR and used by the IETF LAMPS ML-DSA X.509 profile.
+ *
+ * @returns
+ * @since 0.10.0
+ * @author Caique Araujo <caique@piggly.com.br>
+ */
+export const derOidMLDSA65 = (): Buffer => {
+	return derTag(
+		0x06,
+		Buffer.from([0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x03, 0x12]),
+	);
+};
+
+/**
+ * Convert a DER buffer to a context 0 implicit octet string.
+ * Used by the ML-DSA private key `seed [0] IMPLICIT OCTET STRING` choice.
+ *
+ * @param bytes - The bytes to convert.
+ * @returns
+ * @since 0.10.0
+ * @author Caique Araujo <caique@piggly.com.br>
+ */
+export const derContext0OctetString = (bytes: Buffer): Buffer => {
+	return derTag(0x80, bytes);
+};
+
+/**
  * Convert a DER buffer to a null.
  *
  * @returns

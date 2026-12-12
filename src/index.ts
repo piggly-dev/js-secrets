@@ -27,6 +27,30 @@ import {
 	sign as signEd25519,
 } from '@/core/keys/ed25519.js';
 import {
+	safeVerifyFromString as safeVerifyFromStringMLDSA65,
+	verifyFromString as verifyFromStringMLDSA65,
+	generateKeyPair as generateKeyPairMLDSA65,
+	generateSecret as generateSecretMLDSA65,
+	generatePublic as generatePublicMLDSA65,
+	signFromString as signFromStringMLDSA65,
+	publicToPem as publicToPemMLDSA65,
+	secretToPem as secretToPemMLDSA65,
+	safeVerify as safeVerifyMLDSA65,
+	verify as verifyMLDSA65,
+	sign as signMLDSA65,
+} from '@/core/keys/mldsa65.js';
+import {
+	safeVerifyFromString as safeVerifyFromStringHybrid,
+	verifyFromString as verifyFromStringHybrid,
+	generateKeyPair as generateKeyPairHybrid,
+	generateSecret as generateSecretHybrid,
+	generatePublic as generatePublicHybrid,
+	signFromString as signFromStringHybrid,
+	safeVerify as safeVerifyHybrid,
+	verify as verifyHybrid,
+	sign as signHybrid,
+} from '@/core/keys/ed25519-mldsa65.js';
+import {
 	bufferToString,
 	stringToBuffer,
 	bufferToHex,
@@ -56,6 +80,32 @@ export const ed25519 = {
 	signFromString: signFromStringEd25519,
 	verify: verifyEd25519,
 	verifyFromString: verifyFromStringEd25519,
+};
+
+export const mldsa65 = {
+	generateKeyPair: generateKeyPairMLDSA65,
+	generatePublic: generatePublicMLDSA65,
+	generateSecret: generateSecretMLDSA65,
+	publicToPem: publicToPemMLDSA65,
+	safeVerify: safeVerifyMLDSA65,
+	safeVerifyFromString: safeVerifyFromStringMLDSA65,
+	secretToPem: secretToPemMLDSA65,
+	sign: signMLDSA65,
+	signFromString: signFromStringMLDSA65,
+	verify: verifyMLDSA65,
+	verifyFromString: verifyFromStringMLDSA65,
+};
+
+export const ed25519mldsa65 = {
+	generateKeyPair: generateKeyPairHybrid,
+	generatePublic: generatePublicHybrid,
+	generateSecret: generateSecretHybrid,
+	safeVerify: safeVerifyHybrid,
+	safeVerifyFromString: safeVerifyFromStringHybrid,
+	sign: signHybrid,
+	signFromString: signFromStringHybrid,
+	verify: verifyHybrid,
+	verifyFromString: verifyFromStringHybrid,
 };
 
 export const bcrypt = {

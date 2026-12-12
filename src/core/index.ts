@@ -1,7 +1,14 @@
-import { GenerateKeyPairOptions, GenerateSecretOptions } from '@/types/index.js';
+import type {
+	AvailableKeyPairAlgorithm,
+	GenerateKeyPairOptions,
+	GenerateSecretOptions,
+} from '@/types/index.js';
+
 import { keyPairsToFile, secretToFile } from '@/utils/keys.js';
+import * as hybrid from '@/core/keys/ed25519-mldsa65.js';
 import { mnemonic, seed } from '@/utils/index.js';
 import * as ed25519 from '@/core/keys/ed25519.js';
+import * as mldsa65 from '@/core/keys/mldsa65.js';
 import * as aes from '@/core/secrets/aes256.js';
 
 /**
@@ -34,6 +41,12 @@ export async function generateKeyPair(
 	let keys: { pk: Buffer; sk: Buffer };
 
 	switch (algorithm) {
+		case 'ed25519-ml-dsa-65':
+			keys = hybrid.generateKeyPair(sd);
+			break;
+		case 'ml-dsa-65':
+			keys = mldsa65.generateKeyPair(sd);
+			break;
 		case 'ed25519':
 			keys = ed25519.generateKeyPair(sd);
 			break;
@@ -41,7 +54,10 @@ export async function generateKeyPair(
 			throw Error(`Algorithm ${algorithm} not supported.`);
 	}
 
-	const files = await keyPairsToFile(abspath, key_name, keys, options);
+	const files = await keyPairsToFile(abspath, key_name, keys, {
+		...options,
+		algorithm,
+	});
 
 	return {
 		files,
@@ -126,6 +142,12 @@ export async function recoverKeyPair(
 	let keys: { pk: Buffer; sk: Buffer };
 
 	switch (algorithm) {
+		case 'ed25519-ml-dsa-65':
+			keys = hybrid.generateKeyPair(sd);
+			break;
+		case 'ml-dsa-65':
+			keys = mldsa65.generateKeyPair(sd);
+			break;
 		case 'ed25519':
 			keys = ed25519.generateKeyPair(sd);
 			break;
@@ -135,6 +157,7 @@ export async function recoverKeyPair(
 
 	const files = await keyPairsToFile(abspath, key_name, keys, {
 		...options,
+		algorithm,
 		replace: true,
 	});
 
@@ -164,6 +187,8 @@ export function supportsEncryptAlgorithm(algorithm: string): boolean {
  * @since 1.0.0
  * @author Caique Araujo <caique@piggly.com.br>
  */
-export function supportsKeyAlgorithm(algorithm: string): boolean {
-	return ['ed25519'].includes(algorithm);
+export function supportsKeyAlgorithm(
+	algorithm: string,
+): algorithm is AvailableKeyPairAlgorithm {
+	return ['ed25519-ml-dsa-65', 'ml-dsa-65', 'ed25519'].includes(algorithm);
 }

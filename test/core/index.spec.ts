@@ -1,3 +1,8 @@
+import type {
+	GenerateKeyPairOptions,
+	GenerateSecretOptions,
+} from '@/types/index.js';
+
 import {
 	supportsEncryptAlgorithm,
 	supportsKeyAlgorithm,
@@ -5,9 +10,10 @@ import {
 	recoverKeyPair,
 	generateSecret,
 } from '@/core/index.js';
-import { GenerateKeyPairOptions, GenerateSecretOptions } from '@/types/index.js';
 import { keyPairsToFile, secretToFile } from '@/utils/keys.js';
+import * as hybrid from '@/core/keys/ed25519-mldsa65.js';
 import * as ed25519 from '@/core/keys/ed25519.js';
+import * as mldsa65 from '@/core/keys/mldsa65.js';
 import { mnemonic, seed } from '@/utils/index.js';
 import * as aes from '@/core/secrets/aes256.js';
 
@@ -22,6 +28,14 @@ jest.mock('@/utils/index.js', () => ({
 }));
 
 jest.mock('@/core/keys/ed25519.js', () => ({
+	generateKeyPair: jest.fn(),
+}));
+
+jest.mock('@/core/keys/mldsa65.js', () => ({
+	generateKeyPair: jest.fn(),
+}));
+
+jest.mock('@/core/keys/ed25519-mldsa65.js', () => ({
 	generateKeyPair: jest.fn(),
 }));
 
@@ -65,6 +79,8 @@ describe('core -> index', () => {
 	describe('supportsKeyAlgorithm', () => {
 		it('should return true for supported algorithms', () => {
 			expect(supportsKeyAlgorithm('ed25519')).toBe(true);
+			expect(supportsKeyAlgorithm('ml-dsa-65')).toBe(true);
+			expect(supportsKeyAlgorithm('ed25519-ml-dsa-65')).toBe(true);
 		});
 
 		it('should return false for unsupported algorithms', () => {
@@ -94,7 +110,7 @@ describe('core -> index', () => {
 				mockPath,
 				mockKeyName,
 				mockKeys,
-				options,
+				{ ...options, algorithm: 'ed25519' },
 			);
 			expect(result).toEqual({
 				files: {
@@ -106,6 +122,31 @@ describe('core -> index', () => {
 				},
 				mnemonic: mockMnemonic,
 			});
+		});
+
+		it.each([
+			['ml-dsa-65', () => mldsa65.generateKeyPair],
+			['ed25519-ml-dsa-65', () => hybrid.generateKeyPair],
+		])('should generate a %s key pair', async (algorithm, generator) => {
+			(generator() as jest.Mock).mockReturnValue(mockKeys);
+
+			const options: GenerateKeyPairOptions = {
+				format: 'raw',
+				mnemonic: { language: 'english' },
+				seed: { password: 'test password' },
+				version: mockVersion,
+			};
+
+			await generateKeyPair(algorithm, mockPath, mockKeyName, options);
+
+			expect(generator()).toHaveBeenCalledWith(mockSeed);
+			expect(ed25519.generateKeyPair).not.toHaveBeenCalled();
+			expect(keyPairsToFile).toHaveBeenCalledWith(
+				mockPath,
+				mockKeyName,
+				mockKeys,
+				{ ...options, algorithm },
+			);
 		});
 
 		it('should throw an error for unsupported algorithms', async () => {
@@ -142,7 +183,7 @@ describe('core -> index', () => {
 				mockPath,
 				mockKeyName,
 				mockKeys,
-				{ ...options, replace: true },
+				{ ...options, algorithm: 'ed25519', replace: true },
 			);
 			expect(result).toEqual({
 				files: {

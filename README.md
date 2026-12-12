@@ -16,6 +16,8 @@ An ESM/CommonJS library for managing secrets in your application. The main goal 
 - Recovers a key-pair from a mnemonic phrase, with `npx pglysecrets recover:ed25519`;
 - Recovers a secret key from a mnemonic phrase, with `npx pglysecrets recover:aes256`;
 - Functions to sign and verify data with `ED25519` in `ed25519.sign` and `ed25519.verify`;
+- Post-quantum key-pairs from a mnemonic phrase, with `npx pglysecrets generate:ml-dsa-65` and `npx pglysecrets generate:ed25519-ml-dsa-65` (see [Post-quantum signatures](#post-quantum-signatures));
+- Functions to sign and verify data with `ML-DSA-65` (FIPS 204) in `mldsa65.sign` and `mldsa65.verify`, and with hybrid `ED25519 + ML-DSA-65` in `ed25519mldsa65.sign` and `ed25519mldsa65.verify`;
 - Functions to encrypt and decrypt data with `AES-256` in `aes256.encrypt`, `aes256.decrypt`, `aes256.encryptStream` and `aes256.decryptStream`;
 - Services to manage secrets and key-pairs in your application.
 
@@ -115,6 +117,23 @@ pglysecrets recover:ed25519 <name> <version> [options]
 pglysecrets recover:ed25519 myKey 1 -p /path/to/save -x keyIndex -m "mnemonic phrase here" -w myPassword
 ```
 
+#### `pglysecrets generate:ml-dsa-65` and `pglysecrets generate:ed25519-ml-dsa-65`
+
+Generates a post-quantum key-pair based on a mnemonic phrase. They accept the same arguments and options as `generate:ed25519`. The hybrid `ed25519-ml-dsa-65` only supports the `raw` format.
+
+```sh
+pglysecrets generate:ml-dsa-65 myKey -p /path/to/save -v 1 -f pem
+pglysecrets generate:ed25519-ml-dsa-65 myKey -p /path/to/save -v 1
+```
+
+#### `pglysecrets recover:ml-dsa-65` and `pglysecrets recover:ed25519-ml-dsa-65`
+
+Recovers a post-quantum key-pair from a mnemonic. They accept the same arguments and options as `recover:ed25519`.
+
+```sh
+pglysecrets recover:ml-dsa-65 myKey -p /path/to/save -v 1 -m "mnemonic phrase here"
+```
+
 #### `pglysecrets generate:aes256`
 
 Generates a secret based on a mnemonic phrase using the aes256 algorithm.
@@ -185,6 +204,35 @@ pglysecrets recover:aes256 <name> <version> [options]
 ```sh
 pglysecrets recover:aes256 mySecret 1 -p /path/to/save -x secretIndex -m "mnemonic phrase here" -w myPassword
 ```
+
+## Post-quantum signatures
+
+`ed25519` is not resistant to quantum computers. This library offers two post-quantum options, built on [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum):
+
+| Algorithm           | Import                              | Secret key | Public key | Signature | PEM |
+| ------------------- | ----------------------------------- | ---------- | ---------- | --------- | --- |
+| `ed25519`           | `@piggly/secrets/ed25519`           | 32 B       | 32 B       | 64 B      | Yes |
+| `ml-dsa-65`         | `@piggly/secrets/mldsa65`           | 32 B       | 1952 B     | 3309 B    | Yes |
+| `ed25519-ml-dsa-65` | `@piggly/secrets/ed25519-mldsa65`   | 32 B       | 1984 B     | 3373 B    | No  |
+
+**Prefer the hybrid `ed25519-ml-dsa-65` for new keys.** A hybrid signature is valid only when both the `ed25519` and the `ML-DSA-65` signatures are valid, so it stays secure as long as one of the algorithms holds: `ed25519` protects against bugs in the still young ML-DSA software, and `ML-DSA-65` protects against quantum attacks.
+
+```ts
+import { ed25519mldsa65, utils } from '@piggly/secrets';
+
+const seed = await utils.seed(utils.mnemonic());
+const { pk, sk } = ed25519mldsa65.generateKeyPair(seed);
+
+const signature = ed25519mldsa65.signFromString('hello', sk);
+ed25519mldsa65.verifyFromString('hello', signature, pk); // true
+```
+
+Notes:
+
+- `ML-DSA-65` secret keys are the 32-byte FIPS 204 seed. PEM files use the seed-only PKCS#8 format and the public keys use SPKI, both compatible with OpenSSL 3.5+ and Node.js `crypto`.
+- `ML-DSA-65` signatures are hedged (randomized), so signing the same message twice gives different signatures. Both verify.
+- The hybrid format is specific to this library: it signs `"piggly-secrets/ed25519-ml-dsa-65/v1" || message` with both algorithms and concatenates keys and signatures. It is not the IETF composite signatures format and has no PEM representation.
+- `@noble/post-quantum` has not been independently audited yet (it was self-audited in April 2026), and like any pure JavaScript implementation it is not constant-time. This is one more reason to prefer the hybrid mode.
 
 ## Installation
 
