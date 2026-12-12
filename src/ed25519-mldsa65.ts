@@ -1,0 +1,15 @@
+export {
+	safeVerifyFromString,
+	PUBLIC_KEY_LENGTH,
+	SECRET_KEY_LENGTH,
+	SIGNATURE_LENGTH,
+	verifyFromString,
+	generateKeyPair,
+	generatePublic,
+	generateSecret,
+	signFromString,
+	safeVerify,
+	DOMAIN,
+	verify,
+	sign,
+} from '@/core/keys/ed25519-mldsa65.js';

@@ -1,4 +1,5 @@
-import { TransformCallback, Transform } from 'node:stream';
+import type { TransformCallback } from 'node:stream';
+import { Transform } from 'node:stream';
 import crypto from 'node:crypto';
 
 import { sha256 } from '@noble/hashes/sha2.js';
@@ -9,11 +10,21 @@ import { hkdf } from '@noble/hashes/hkdf.js';
  *
  * @param secret - The secret to derive the key from.
  * @param keys - The keys to derive the key from.
+ * @throws {Error} If the secret is less than 32 bytes long.
+ * @throws {Error} If any of the keys are less than 32 bytes long.
  * @returns The derived key.
  * @since 0.1.0
  * @author Caique Araujo <caique@piggly.com.br>
  */
 export function deriveGCMEncryptionKey(secret: Buffer, keys: Buffer[] = []): Buffer {
+	if (secret.length < 32) {
+		throw Error('Secret must be at least 32 bytes long.');
+	}
+
+	if (keys.length > 0 && keys.some(key => key.length < 32)) {
+		throw Error('Keys must be at least 32 bytes long.');
+	}
+
 	return Buffer.from(
 		crypto.hkdfSync(
 			'sha256',
@@ -155,6 +166,12 @@ export function encryptGCMStream(
 
 	const transform = new Transform({
 		flush(callback) {
+			// an empty stream never reaches transform, but still needs the IV
+			if (!ivPushed) {
+				this.push(iv);
+				ivPushed = true;
+			}
+
 			this.push(cipher.final());
 			this.push(cipher.getAuthTag());
 			callback();
@@ -436,6 +453,12 @@ export function encryptCTRStream(
 	const transform = new Transform({
 		flush(callback) {
 			try {
+				// an empty stream never reaches transform, but still needs the IV
+				if (!ivPushed) {
+					this.push(iv);
+					ivPushed = true;
+				}
+
 				const last = cipher.final();
 
 				if (last.length) {
@@ -502,10 +525,6 @@ export function decryptCTRStream(
 	let tail = Buffer.alloc(0);
 	const mac_buffer: Buffer[] = [];
 
-	if (aad) {
-		mac.update(aad);
-	}
-
 	const transform = new Transform({
 		flush(callback) {
 			try {
@@ -545,7 +564,12 @@ export function decryptCTRStream(
 
 					iv = combined.subarray(0, 16);
 					decipher = crypto.createDecipheriv('aes-256-ctr', k_enc, iv);
+					// same order as encryptCTR: HMAC(iv || aad || ct)
 					mac.update(iv);
+
+					if (aad) {
+						mac.update(aad);
+					}
 
 					chunk = combined.subarray(16);
 					tail = Buffer.alloc(0);

@@ -1,9 +1,12 @@
 import path from 'node:path';
 
+import type { VersionedKeyPair, VersionedKey } from '@/types/index.js';
+
 import { createPath, removeFile, writeFile, exists } from '@/utils/file.js';
 import { versionExists, readAll, write } from '@/utils/indexes.js';
-import { VersionedKeyPair, VersionedKey } from '@/types/index.js';
 import { keyPairsToFile, secretToFile } from '@/utils/keys.js';
+import * as mldsa65 from '@/core/keys/mldsa65.js';
+import * as ed25519 from '@/core/keys/ed25519.js';
 
 jest.mock('@/utils/file.js', () => ({
 	createPath: jest.fn(),
@@ -184,6 +187,47 @@ describe('utils -> keys', () => {
 	});
 
 	describe('keyPairsToFile', () => {
+		it.each([
+			['ed25519 (default)', undefined, ed25519],
+			['ml-dsa-65', 'ml-dsa-65' as const, mldsa65],
+		])('should write %s key pairs as PEM', async (_, algorithm, mod) => {
+			(writeFile as jest.Mock).mockResolvedValue('any');
+			(exists as jest.Mock).mockReturnValue(false);
+
+			const keys = mod.generateKeyPair(Buffer.alloc(32, 7));
+
+			await keyPairsToFile(mockPath, 'pemKeyPair', keys, {
+				algorithm,
+				format: 'pem',
+			});
+
+			expect(writeFile).toHaveBeenCalledWith(
+				path.join(mockPath, 'pemKeyPair.sk.key'),
+				mod.secretToPem(keys.sk),
+			);
+			expect(writeFile).toHaveBeenCalledWith(
+				path.join(mockPath, 'pemKeyPair.pk.key'),
+				mod.publicToPem(keys.pk),
+			);
+		});
+
+		it('should reject PEM for the hybrid algorithm before touching files', async () => {
+			(exists as jest.Mock).mockReturnValue(true);
+
+			await expect(
+				keyPairsToFile(
+					mockPath,
+					'hybridKeyPair',
+					{ pk: Buffer.alloc(1984), sk: Buffer.alloc(32) },
+					{ algorithm: 'ed25519-ml-dsa-65', format: 'pem' },
+				),
+			).rejects.toThrow('PEM format is not supported for ed25519-ml-dsa-65.');
+
+			expect(createPath).not.toHaveBeenCalled();
+			expect(removeFile).not.toHaveBeenCalled();
+			expect(writeFile).not.toHaveBeenCalled();
+		});
+
 		it('should write key pairs to files', async () => {
 			const writeFileMock = writeFile as jest.Mock;
 			const existsMock = exists as jest.Mock;

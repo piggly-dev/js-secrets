@@ -50,7 +50,7 @@ export async function compare(
  */
 export async function hash(
 	plain: string,
-	options?: Partial<argon2.Options>,
+	options?: argon2.HashOptions,
 ): Promise<string> {
 	return argon2.hash(plain, {
 		...options,

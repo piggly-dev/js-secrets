@@ -1,13 +1,10 @@
 export type AvailableHashingAlgorithm =
-	| 'sha3-256'
-	| 'sha3-512'
-	| 'blake2b'
-	| 'sha256'
-	| 'sha512';
+	'sha3-256' | 'sha3-512' | 'blake2b' | 'sha256' | 'sha512';
 
 export type AvailableKDF = 'pbkdf2' | 'bcrypt' | 'scrypt';
 
-export type AvailableKeyPairAlgorithm = 'ed25519';
+export type AvailableKeyPairAlgorithm =
+	'ed25519-ml-dsa-65' | 'ml-dsa-65' | 'ed25519';
 
 export type AvailableMnemonicLanguage = 'english';
 

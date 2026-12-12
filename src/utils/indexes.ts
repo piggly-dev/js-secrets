@@ -1,6 +1,7 @@
 import path from 'node:path';
 
-import { VersionedKeyPair, VersionedKey } from '@/types/index.js';
+import type { VersionedKeyPair, VersionedKey } from '@/types/index.js';
+
 import { writeFile, readFile } from '@/utils/file.js';
 
 /**

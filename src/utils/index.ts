@@ -4,7 +4,7 @@ import path from 'node:path';
 import { generateMnemonic, mnemonicToSeed } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 
-import {
+import type {
 	GenerateMnemonicSeedOptions,
 	GenerateMnemonicOptions,
 } from '@/types/index.js';

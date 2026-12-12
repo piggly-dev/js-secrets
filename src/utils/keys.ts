@@ -1,9 +1,15 @@
 import path from 'node:path';
 
+import type {
+	AvailableKeyPairAlgorithm,
+	VersionedKeyPair,
+	VersionedKey,
+} from '@/types/index.js';
+
 import { createPath, removeFile, writeFile, exists } from '@/utils/file.js';
 import { versionExists, readAll, write } from '@/utils/indexes.js';
-import { VersionedKeyPair, VersionedKey } from '@/types/index.js';
-import { publicToPem, secretToPem } from '@/core/keys/ed25519.js';
+import * as ed25519 from '@/core/keys/ed25519.js';
+import * as mldsa65 from '@/core/keys/mldsa65.js';
 
 /**
  * Write a key pair to a file.
@@ -14,6 +20,8 @@ import { publicToPem, secretToPem } from '@/core/keys/ed25519.js';
  * @param key - The key pair to write.
  * @param index_name - The name of the index to write the key pair to.
  * @param replace - Whether to replace the key pair if it already exists.
+ * @param algorithm - The key pair algorithm, used for PEM encoding. Default is ed25519.
+ * @throws {Error} If the PEM format is not supported by the algorithm.
  * @returns The key pair.
  * @since 1.0.0
  * @author Caique Araujo <caique@piggly.com.br>
@@ -23,6 +31,7 @@ export async function keyPairsToFile(
 	name: string,
 	key: { pk: Buffer; sk: Buffer },
 	options?: Partial<{
+		algorithm: AvailableKeyPairAlgorithm;
 		format: 'pem' | 'raw';
 		index_name: string;
 		replace: boolean;
@@ -49,6 +58,13 @@ export async function keyPairsToFile(
 		!!(options?.index_name && options?.index_name.length > 0) &&
 		!!options?.version;
 
+	// Encode before touching any file, so an unsupported format never
+	// removes an existing key pair.
+	const encoded =
+		options?.format === 'pem'
+			? keyPairToPem(options?.algorithm ?? 'ed25519', key)
+			: { pk: key.pk, sk: key.sk };
+
 	createPath(abspath);
 
 	if (exists(sk_file) || exists(pk_file)) {
@@ -74,15 +90,8 @@ export async function keyPairsToFile(
 		}
 	}
 
-	await writeFile(
-		sk_file,
-		options?.format === 'pem' ? secretToPem(key.sk) : key.sk,
-	);
-
-	await writeFile(
-		pk_file,
-		options?.format === 'pem' ? publicToPem(key.pk) : key.pk,
-	);
+	await writeFile(sk_file, encoded.sk);
+	await writeFile(pk_file, encoded.pk);
 
 	if (indexable === false) {
 		return { name, pk: pk_file, sk: sk_file, version: options?.version ?? 1 };
@@ -163,4 +172,28 @@ export async function secretToFile(
 	const indexed = await write('secrets', abspath, options.index_name!, indexes);
 
 	return { file: key_file, index: indexed, name, version: options.version! };
+}
+
+/**
+ * Encode a key pair to PEM format.
+ *
+ * @param algorithm - The key pair algorithm.
+ * @param key - The key pair to encode.
+ * @throws {Error} If the PEM format is not supported by the algorithm.
+ * @returns The PEM encoded key pair.
+ * @since 0.10.0
+ * @author Caique Araujo <caique@piggly.com.br>
+ */
+function keyPairToPem(
+	algorithm: AvailableKeyPairAlgorithm,
+	key: { pk: Buffer; sk: Buffer },
+): { pk: string; sk: string } {
+	switch (algorithm) {
+		case 'ml-dsa-65':
+			return { pk: mldsa65.publicToPem(key.pk), sk: mldsa65.secretToPem(key.sk) };
+		case 'ed25519':
+			return { pk: ed25519.publicToPem(key.pk), sk: ed25519.secretToPem(key.sk) };
+		default:
+			throw Error(`PEM format is not supported for ${algorithm}.`);
+	}
 }
