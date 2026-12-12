@@ -177,12 +177,15 @@ describe('core -> keys -> mldsa65', () => {
 					.export({ format: 'pem', type: 'spki' }),
 			).toBe(publicToPem(pk));
 
-			// OpenSSL re-exports it in the "both" form (seed + expanded key),
-			// which must carry our seed
+			// OpenSSL re-exports it either unchanged, in the seed-only form
+			// (OpenSSL >= 3.5.10), or in the "both" form, seed + expanded key
+			// (older 3.5.x). Both are valid and must carry our seed.
+			const pem = privateKey.export({ format: 'pem', type: 'pkcs8' });
 			const der = privateKey.export({ format: 'der', type: 'pkcs8' });
-			expect(der.includes(Buffer.concat([Buffer.from([0x04, 0x20]), sk]))).toBe(
-				true,
-			);
+			const seedOnly = pem === secretToPem(sk);
+			const both = der.includes(Buffer.concat([Buffer.from([0x04, 0x20]), sk]));
+
+			expect(seedOnly || both).toBe(true);
 
 			// noble signature -> OpenSSL verify
 			expect(crypto.verify(null, message, publicKey, sign(message, sk))).toBe(
