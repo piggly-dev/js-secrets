@@ -123,7 +123,7 @@ describe('core -> secrets -> aes256', () => {
 		});
 
 		describe('encryptStream', () => {
-			it('should encrypt data using a stream', done => {
+			it('should encrypt data using a stream', async () => {
 				const instance = encryptCTRStream(seed, keys);
 				const chunks: Buffer[] = [];
 
@@ -131,34 +131,33 @@ describe('core -> secrets -> aes256', () => {
 					chunks.push(chunk);
 				});
 
-				instance.on('end', () => {
-					try {
-						const encrypted = Buffer.concat(chunks);
-
-						// IV + encrypted message + MAC
-						expect(encrypted.length).toBeGreaterThan(16 + 32);
-
-						// IV cannot be the same as the message
-						expect(encrypted.subarray(0, 16)).not.toStrictEqual(
-							message.subarray(0, 16),
-						);
-
-						// MAC
-						expect(encrypted.subarray(encrypted.length - 32).length).toBe(32);
-
-						// Encrypted message cannot be the same as the message
-						expect(
-							encrypted.subarray(16, encrypted.length - 32),
-						).not.toStrictEqual(message);
-
-						done();
-					} catch (err) {
-						done(err);
-					}
+				const ended = new Promise<void>((resolve, reject) => {
+					instance.on('end', resolve);
+					instance.on('error', reject);
 				});
 
 				instance.write(message);
 				instance.end();
+
+				await ended;
+
+				const encrypted = Buffer.concat(chunks);
+
+				// IV + encrypted message + MAC
+				expect(encrypted.length).toBeGreaterThan(16 + 32);
+
+				// IV cannot be the same as the message
+				expect(encrypted.subarray(0, 16)).not.toStrictEqual(
+					message.subarray(0, 16),
+				);
+
+				// MAC
+				expect(encrypted.subarray(encrypted.length - 32).length).toBe(32);
+
+				// Encrypted message cannot be the same as the message
+				expect(encrypted.subarray(16, encrypted.length - 32)).not.toStrictEqual(
+					message,
+				);
 			});
 
 			it('should encrypt the file stream with pump', async () => {
@@ -217,7 +216,7 @@ describe('core -> secrets -> aes256', () => {
 		});
 
 		describe('decryptStream', () => {
-			it('should decrypt data using a stream', done => {
+			it('should decrypt data using a stream', async () => {
 				const encryptStreamInstance = encryptCTRStream(seed, keys);
 				const decryptStreamInstance = decryptCTRStream(seed, keys);
 				const chunks: Buffer[] = [];
@@ -228,14 +227,19 @@ describe('core -> secrets -> aes256', () => {
 					chunks.push(chunk);
 				});
 
-				decryptStreamInstance.on('end', () => {
-					const decryptedMessage = Buffer.concat(chunks);
-					expect(decryptedMessage.toString()).toBe(message.toString());
-					done();
+				const ended = new Promise<void>((resolve, reject) => {
+					decryptStreamInstance.on('end', resolve);
+					decryptStreamInstance.on('error', reject);
+					encryptStreamInstance.on('error', reject);
 				});
 
 				encryptStreamInstance.write(message);
 				encryptStreamInstance.end();
+
+				await ended;
+
+				const decryptedMessage = Buffer.concat(chunks);
+				expect(decryptedMessage.toString()).toBe(message.toString());
 			});
 
 			it('should decrypt the file stream with pump', async () => {

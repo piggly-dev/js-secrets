@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 
 import { generateMnemonic, mnemonicToSeed } from '@scure/bip39';
+import { type Mock, vi } from 'vitest';
 
 import {
 	supportsMnemonicLanguage,
@@ -16,33 +17,41 @@ import {
 	seed,
 } from '@/utils/index.js';
 
-jest.mock('@scure/bip39', () => ({
-	generateMnemonic: jest.fn(),
-	mnemonicToSeed: jest.fn(),
+vi.mock('@scure/bip39', () => ({
+	generateMnemonic: vi.fn(),
+	mnemonicToSeed: vi.fn(),
 }));
 
-jest.mock('node:url', () => ({
-	fileURLToPath: jest.fn(),
-	pathToFileURL: jest.fn(),
+vi.mock('node:url', () => ({
+	fileURLToPath: vi.fn(),
+	pathToFileURL: vi.fn(),
 }));
 
-jest.mock('node:crypto', () => ({
-	createHash: jest.fn().mockReturnValue({
-		update: jest.fn().mockReturnValue({
-			digest: jest.fn(),
+vi.mock('node:crypto', () => {
+	const mocked = {
+		createHash: vi.fn().mockReturnValue({
+			update: vi.fn().mockReturnValue({
+				digest: vi.fn(),
+			}),
 		}),
-	}),
-}));
+	};
 
-jest.mock('node:path', () => ({
-	dirname: jest.fn(),
-	join: jest.fn(),
-	resolve: jest.fn(),
-}));
+	return { ...mocked, default: mocked };
+});
+
+vi.mock('node:path', () => {
+	const mocked = {
+		dirname: vi.fn(),
+		join: vi.fn(),
+		resolve: vi.fn(),
+	};
+
+	return { ...mocked, default: mocked };
+});
 
 describe('utils -> index', () => {
 	afterEach(() => {
-		jest.resetAllMocks();
+		vi.resetAllMocks();
 	});
 
 	describe('supportsMnemonicLanguage', () => {
@@ -57,7 +66,7 @@ describe('utils -> index', () => {
 
 	describe('mnemonic', () => {
 		it('should generate mnemonic with default options', () => {
-			(generateMnemonic as jest.Mock).mockReturnValue('mnemonic');
+			(generateMnemonic as Mock).mockReturnValue('mnemonic');
 			const result = mnemonic();
 			expect(result).toBe('mnemonic');
 			expect(generateMnemonic).toHaveBeenCalled();
@@ -70,7 +79,7 @@ describe('utils -> index', () => {
 		});
 
 		it('should generate mnemonic with specified language', () => {
-			(generateMnemonic as jest.Mock).mockReturnValue('mnemonic');
+			(generateMnemonic as Mock).mockReturnValue('mnemonic');
 			const result = mnemonic({ language: 'english' });
 			expect(result).toBe('mnemonic');
 			expect(generateMnemonic).toHaveBeenCalled();
@@ -80,7 +89,7 @@ describe('utils -> index', () => {
 	describe('seed', () => {
 		it('should generate seed from mnemonic', async () => {
 			const mockSeedBytes = new Uint8Array([115, 101, 101, 100]); // 'seed' as bytes
-			(mnemonicToSeed as jest.Mock).mockResolvedValue(mockSeedBytes);
+			(mnemonicToSeed as Mock).mockResolvedValue(mockSeedBytes);
 			const result = await seed('mnemonic');
 			expect(result).toEqual(Buffer.from(mockSeedBytes));
 			expect(mnemonicToSeed).toHaveBeenCalledWith('mnemonic', undefined);
@@ -89,9 +98,9 @@ describe('utils -> index', () => {
 
 	describe('hash', () => {
 		it('should generate hash of the message', () => {
-			const mockDigest = jest.fn().mockReturnValue('hashed');
-			const mockUpdate = jest.fn().mockReturnValue({ digest: mockDigest });
-			(crypto.createHash as jest.Mock).mockReturnValue({ update: mockUpdate });
+			const mockDigest = vi.fn().mockReturnValue('hashed');
+			const mockUpdate = vi.fn().mockReturnValue({ digest: mockDigest });
+			(crypto.createHash as Mock).mockReturnValue({ update: mockUpdate });
 
 			const result = hash('sha256', 'message');
 			expect(result).toBe('hashed');

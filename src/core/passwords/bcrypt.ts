@@ -1,4 +1,23 @@
-import bcrypt from 'bcrypt';
+import type * as Bcrypt from 'bcrypt';
+
+/**
+ * Lazily load `bcrypt`, an optional peer dependency, so importing this
+ * library does not require it unless bcrypt hashing is actually used.
+ *
+ * @throws {Error} If `bcrypt` is not installed.
+ * @returns The `bcrypt` module.
+ */
+async function load(): Promise<typeof Bcrypt> {
+	try {
+		const mod = await import('bcrypt');
+		return ((mod as any).default ?? mod) as typeof Bcrypt;
+	} catch (error) {
+		throw new Error(
+			'The optional peer dependency "bcrypt" is not installed. Run `npm i bcrypt` to use bcrypt hashing.',
+			{ cause: error },
+		);
+	}
+}
 
 /**
  * Compare a plain text password with a hashed password.
@@ -17,6 +36,8 @@ export async function compare(
 	hash: string,
 	opts: Partial<{ supress_errors: boolean }> = { supress_errors: true },
 ): Promise<boolean> {
+	const bcrypt = await load();
+
 	return new Promise<boolean>((resolve, reject) => {
 		bcrypt.compare(plain, hash, (err, result) => {
 			if (err) {
@@ -43,6 +64,8 @@ export async function compare(
  * @author Caique Araujo <caique@piggly.com.br>
  */
 export async function hash(plain: string, salt: number = 12): Promise<string> {
+	const bcrypt = await load();
+
 	return new Promise<string>((resolve, reject) => {
 		bcrypt.hash(plain, salt, (err, hash) => {
 			if (err) {

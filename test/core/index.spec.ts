@@ -1,3 +1,5 @@
+import { type Mock, vi } from 'vitest';
+
 import type {
 	GenerateKeyPairOptions,
 	GenerateSecretOptions,
@@ -17,30 +19,30 @@ import * as mldsa65 from '@/core/keys/mldsa65.js';
 import { mnemonic, seed } from '@/utils/index.js';
 import * as aes from '@/core/secrets/aes256.js';
 
-jest.mock('@/utils/keys.js', () => ({
-	keyPairsToFile: jest.fn(),
-	secretToFile: jest.fn(),
+vi.mock('@/utils/keys.js', () => ({
+	keyPairsToFile: vi.fn(),
+	secretToFile: vi.fn(),
 }));
 
-jest.mock('@/utils/index.js', () => ({
-	mnemonic: jest.fn(),
-	seed: jest.fn(),
+vi.mock('@/utils/index.js', () => ({
+	mnemonic: vi.fn(),
+	seed: vi.fn(),
 }));
 
-jest.mock('@/core/keys/ed25519.js', () => ({
-	generateKeyPair: jest.fn(),
+vi.mock('@/core/keys/ed25519.js', () => ({
+	generateKeyPair: vi.fn(),
 }));
 
-jest.mock('@/core/keys/mldsa65.js', () => ({
-	generateKeyPair: jest.fn(),
+vi.mock('@/core/keys/mldsa65.js', () => ({
+	generateKeyPair: vi.fn(),
 }));
 
-jest.mock('@/core/keys/ed25519-mldsa65.js', () => ({
-	generateKeyPair: jest.fn(),
+vi.mock('@/core/keys/ed25519-mldsa65.js', () => ({
+	generateKeyPair: vi.fn(),
 }));
 
-jest.mock('@/core/secrets/aes256.js', () => ({
-	generateSecret: jest.fn(),
+vi.mock('@/core/secrets/aes256.js', () => ({
+	generateSecret: vi.fn(),
 }));
 
 describe('core -> index', () => {
@@ -56,19 +58,19 @@ describe('core -> index', () => {
 	};
 
 	beforeEach(() => {
-		jest.clearAllMocks();
-		(mnemonic as jest.Mock).mockReturnValue(mockMnemonic);
-		(seed as jest.Mock).mockResolvedValue(mockSeed);
-		(ed25519.generateKeyPair as jest.Mock).mockReturnValue(mockKeys);
-		(aes.generateSecret as jest.Mock).mockReturnValue(mockSecret);
-		(keyPairsToFile as jest.Mock).mockResolvedValue({
+		vi.clearAllMocks();
+		(mnemonic as Mock).mockReturnValue(mockMnemonic);
+		(seed as Mock).mockResolvedValue(mockSeed);
+		(ed25519.generateKeyPair as Mock).mockReturnValue(mockKeys);
+		(aes.generateSecret as Mock).mockReturnValue(mockSecret);
+		(keyPairsToFile as Mock).mockResolvedValue({
 			index: 'mock/index/path',
 			name: mockKeyName,
 			pk: 'mock/pk/path',
 			sk: 'mock/sk/path',
 			version: mockVersion,
 		});
-		(secretToFile as jest.Mock).mockResolvedValue({
+		(secretToFile as Mock).mockResolvedValue({
 			file: 'mock/file/path',
 			index: 'mock/index/path',
 			name: mockKeyName,
@@ -128,7 +130,7 @@ describe('core -> index', () => {
 			['ml-dsa-65', () => mldsa65.generateKeyPair],
 			['ed25519-ml-dsa-65', () => hybrid.generateKeyPair],
 		])('should generate a %s key pair', async (algorithm, generator) => {
-			(generator() as jest.Mock).mockReturnValue(mockKeys);
+			(generator() as Mock).mockReturnValue(mockKeys);
 
 			const options: GenerateKeyPairOptions = {
 				format: 'raw',

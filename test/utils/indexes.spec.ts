@@ -1,13 +1,15 @@
 import path from 'node:path';
 
+import { type Mock, vi } from 'vitest';
+
 import type { VersionedKey } from '@/types/index.js';
 
 import { versionExists, readAll, readKey, remove, write } from '@/utils/indexes.js';
 import { writeFile, readFile } from '@/utils/file.js';
 
-jest.mock('@/utils/file.js', () => ({
-	readFile: jest.fn(),
-	writeFile: jest.fn(),
+vi.mock('@/utils/file.js', () => ({
+	readFile: vi.fn(),
+	writeFile: vi.fn(),
 }));
 
 describe('Index Functions', () => {
@@ -15,7 +17,7 @@ describe('Index Functions', () => {
 	const indexName = 'testIndex';
 
 	afterEach(() => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 	});
 
 	describe('write', () => {
@@ -23,7 +25,7 @@ describe('Index Functions', () => {
 			const indexes: VersionedKey[] = [
 				{ file: 'file', name: 'name', version: 1 },
 			];
-			const writeFileMock = writeFile as jest.Mock;
+			const writeFileMock = writeFile as Mock;
 
 			await write('secrets', mockPath, indexName, indexes);
 
@@ -36,7 +38,7 @@ describe('Index Functions', () => {
 
 	describe('readAll', () => {
 		it('should read all indexes from a file', async () => {
-			const readFileMock = readFile as jest.Mock;
+			const readFileMock = readFile as Mock;
 			const indexes: VersionedKey[] = [
 				{ file: 'file', name: 'name', version: 1 },
 			];
@@ -51,7 +53,7 @@ describe('Index Functions', () => {
 		});
 
 		it('should return an empty array if the file does not exist', async () => {
-			const readFileMock = readFile as jest.Mock;
+			const readFileMock = readFile as Mock;
 			readFileMock.mockRejectedValueOnce(new Error('File not found'));
 
 			const result = await readAll<VersionedKey>('secrets', mockPath, indexName);
@@ -62,7 +64,7 @@ describe('Index Functions', () => {
 
 	describe('readKey', () => {
 		it('should read a specific key by version', async () => {
-			const readFileMock = readFile as jest.Mock;
+			const readFileMock = readFile as Mock;
 			const indexes: VersionedKey[] = [
 				{ file: 'file', name: 'name', version: 1 },
 			];
@@ -79,7 +81,7 @@ describe('Index Functions', () => {
 		});
 
 		it('should throw an error if the version is not found', async () => {
-			const readFileMock = readFile as jest.Mock;
+			const readFileMock = readFile as Mock;
 			const indexes: VersionedKey[] = [
 				{ file: 'file', name: 'name', version: 1 },
 			];
@@ -93,8 +95,8 @@ describe('Index Functions', () => {
 
 	describe('remove', () => {
 		it('should remove a specific key by version', async () => {
-			const readFileMock = readFile as jest.Mock;
-			const writeFileMock = writeFile as jest.Mock;
+			const readFileMock = readFile as Mock;
+			const writeFileMock = writeFile as Mock;
 			const indexes: VersionedKey[] = [
 				{ file: 'file', name: 'name', version: 1 },
 			];
@@ -109,7 +111,7 @@ describe('Index Functions', () => {
 		});
 
 		it('should throw an error if the version is not found', async () => {
-			const readFileMock = readFile as jest.Mock;
+			const readFileMock = readFile as Mock;
 			const indexes: VersionedKey[] = [
 				{ file: 'file', name: 'name', version: 1 },
 			];
