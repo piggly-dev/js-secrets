@@ -1,6 +1,25 @@
 import crypto from 'node:crypto';
 
-import argon2 from 'argon2';
+import type * as Argon2 from 'argon2';
+
+/**
+ * Lazily load `argon2`, an optional peer dependency, so importing this
+ * library does not require it unless argon2 hashing is actually used.
+ *
+ * @throws {Error} If `argon2` is not installed.
+ * @returns The `argon2` module.
+ */
+async function load(): Promise<typeof Argon2> {
+	try {
+		const mod = await import('argon2');
+		return ((mod as any).default ?? mod) as typeof Argon2;
+	} catch (error) {
+		throw new Error(
+			'The optional peer dependency "argon2" is not installed. Run `npm i argon2` to use argon2 hashing.',
+			{ cause: error },
+		);
+	}
+}
 
 /**
  * Compare a plain text password with a hashed password.
@@ -19,6 +38,8 @@ export async function compare(
 	hash: string,
 	opts: Partial<{ supress_errors: boolean }> = { supress_errors: true },
 ): Promise<boolean> {
+	const argon2 = await load();
+
 	try {
 		return await argon2.verify(hash, plain);
 	} catch (error) {
@@ -50,8 +71,10 @@ export async function compare(
  */
 export async function hash(
 	plain: string,
-	options?: argon2.HashOptions,
+	options?: Argon2.HashOptions,
 ): Promise<string> {
+	const argon2 = await load();
+
 	return argon2.hash(plain, {
 		...options,
 		hashLength: options?.hashLength ?? 32,

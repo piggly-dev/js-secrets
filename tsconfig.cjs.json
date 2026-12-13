@@ -1,14 +1,14 @@
 {
 	"compilerOptions": {
 		"target": "esnext",
-		"module": "nodenext",
+		"module": "commonjs",
 		"strict": true,
 		"declaration": false,
 		"emitDeclarationOnly": false,
 		"noUnusedLocals": true,
 		"noUnusedParameters": false,
 		"importHelpers": false,
-		"moduleResolution": "nodenext",
+		"moduleResolution": "bundler",
 		"experimentalDecorators": true,
 		"esModuleInterop": true,
 		"allowSyntheticDefaultImports": true,
