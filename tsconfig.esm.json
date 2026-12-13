@@ -3,14 +3,11 @@
 		"target": "esnext",
 		"module": "esnext",
 		"strict": true,
-		"declaration": true,
-		"emitDeclarationOnly": true,
+		"declaration": false,
+		"emitDeclarationOnly": false,
 		"noUnusedLocals": true,
 		"noUnusedParameters": false,
-		"isolatedModules": true,
-		"inlineSourceMap": true,
-		"inlineSources": true,
-		"importHelpers": true,
+		"importHelpers": false,
 		"moduleResolution": "bundler",
 		"experimentalDecorators": true,
 		"esModuleInterop": true,
@@ -23,8 +20,7 @@
 		"paths": {
 			"@/*": ["./src/*"]
 		},
-		"lib": ["esnext"],
-		"typeRoots": ["<rootDir>/src/types", "node_modules/@types"],
+		"lib": ["esnext", "dom"],
 		"types": ["node"]
 	},
 	"include": ["./src/**/*"],

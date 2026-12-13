@@ -1,5 +1,7 @@
 import path from 'node:path';
 
+import { type Mock, vi } from 'vitest';
+
 import type { VersionedKeyPair, VersionedKey } from '@/types/index.js';
 
 import { createPath, removeFile, writeFile, exists } from '@/utils/file.js';
@@ -8,17 +10,17 @@ import { keyPairsToFile, secretToFile } from '@/utils/keys.js';
 import * as mldsa65 from '@/core/keys/mldsa65.js';
 import * as ed25519 from '@/core/keys/ed25519.js';
 
-jest.mock('@/utils/file.js', () => ({
-	createPath: jest.fn(),
-	exists: jest.fn(),
-	removeFile: jest.fn(),
-	writeFile: jest.fn(),
+vi.mock('@/utils/file.js', () => ({
+	createPath: vi.fn(),
+	exists: vi.fn(),
+	removeFile: vi.fn(),
+	writeFile: vi.fn(),
 }));
 
-jest.mock('@/utils/indexes.js', () => ({
-	readAll: jest.fn(),
-	versionExists: jest.fn(),
-	write: jest.fn(),
+vi.mock('@/utils/indexes.js', () => ({
+	readAll: vi.fn(),
+	versionExists: vi.fn(),
+	write: vi.fn(),
 }));
 
 describe('utils -> keys', () => {
@@ -26,13 +28,13 @@ describe('utils -> keys', () => {
 	const indexName = 'testIndex';
 
 	afterEach(() => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 	});
 
 	describe('secretToFile', () => {
 		it('should write a secret to a file', async () => {
-			const writeFileMock = writeFile as jest.Mock;
-			const existsMock = exists as jest.Mock;
+			const writeFileMock = writeFile as Mock;
+			const existsMock = exists as Mock;
 			const secret = Buffer.from('secret data');
 
 			writeFileMock.mockResolvedValue('any');
@@ -58,7 +60,7 @@ describe('utils -> keys', () => {
 		});
 
 		it('should throw an error if the secret already exists and replace is false', async () => {
-			const existsMock = exists as jest.Mock;
+			const existsMock = exists as Mock;
 			existsMock.mockReturnValue(true);
 
 			await expect(
@@ -70,8 +72,8 @@ describe('utils -> keys', () => {
 		});
 
 		it('should replace the existing secret if replace is true', async () => {
-			const existsMock = exists as jest.Mock;
-			const writeFileMock = writeFile as jest.Mock;
+			const existsMock = exists as Mock;
+			const writeFileMock = writeFile as Mock;
 			const secret = Buffer.from('secret data');
 
 			writeFileMock.mockResolvedValue('any');
@@ -88,11 +90,11 @@ describe('utils -> keys', () => {
 		});
 
 		it('should handle indexable secrets', async () => {
-			const writeFileMock = writeFile as jest.Mock;
-			const existsMock = exists as jest.Mock;
-			const readAllMock = readAll as jest.Mock;
-			const versionExistsMock = versionExists as jest.Mock;
-			const writeMock = write as jest.Mock;
+			const writeFileMock = writeFile as Mock;
+			const existsMock = exists as Mock;
+			const readAllMock = readAll as Mock;
+			const versionExistsMock = versionExists as Mock;
+			const writeMock = write as Mock;
 			const secret = Buffer.from('secret data');
 			const indexes: VersionedKey[] = [];
 
@@ -129,9 +131,9 @@ describe('utils -> keys', () => {
 		});
 
 		it('should thrown an error if version exists', async () => {
-			const existsMock = exists as jest.Mock;
-			const readAllMock = readAll as jest.Mock;
-			const versionExistsMock = versionExists as jest.Mock;
+			const existsMock = exists as Mock;
+			const readAllMock = readAll as Mock;
+			const versionExistsMock = versionExists as Mock;
 			const secret = Buffer.from('secret data');
 			const indexes: VersionedKey[] = [];
 
@@ -148,8 +150,8 @@ describe('utils -> keys', () => {
 		});
 
 		it('should thrown an error if cannot write a file', async () => {
-			const existsMock = exists as jest.Mock;
-			const writeFileMock = writeFile as jest.Mock;
+			const existsMock = exists as Mock;
+			const writeFileMock = writeFile as Mock;
 			const secret = Buffer.from('secret data');
 
 			existsMock.mockReturnValue(false);
@@ -163,11 +165,11 @@ describe('utils -> keys', () => {
 		});
 
 		it('should thrown an error if cannot write an index file', async () => {
-			const existsMock = exists as jest.Mock;
-			const readAllMock = readAll as jest.Mock;
-			const versionExistsMock = versionExists as jest.Mock;
-			const writeFileMock = writeFile as jest.Mock;
-			const writeMock = write as jest.Mock;
+			const existsMock = exists as Mock;
+			const readAllMock = readAll as Mock;
+			const versionExistsMock = versionExists as Mock;
+			const writeFileMock = writeFile as Mock;
+			const writeMock = write as Mock;
 			const secret = Buffer.from('secret data');
 			const indexes: VersionedKey[] = [];
 
@@ -191,8 +193,8 @@ describe('utils -> keys', () => {
 			['ed25519 (default)', undefined, ed25519],
 			['ml-dsa-65', 'ml-dsa-65' as const, mldsa65],
 		])('should write %s key pairs as PEM', async (_, algorithm, mod) => {
-			(writeFile as jest.Mock).mockResolvedValue('any');
-			(exists as jest.Mock).mockReturnValue(false);
+			(writeFile as Mock).mockResolvedValue('any');
+			(exists as Mock).mockReturnValue(false);
 
 			const keys = mod.generateKeyPair(Buffer.alloc(32, 7));
 
@@ -212,7 +214,7 @@ describe('utils -> keys', () => {
 		});
 
 		it('should reject PEM for the hybrid algorithm before touching files', async () => {
-			(exists as jest.Mock).mockReturnValue(true);
+			(exists as Mock).mockReturnValue(true);
 
 			await expect(
 				keyPairsToFile(
@@ -229,8 +231,8 @@ describe('utils -> keys', () => {
 		});
 
 		it('should write key pairs to files', async () => {
-			const writeFileMock = writeFile as jest.Mock;
-			const existsMock = exists as jest.Mock;
+			const writeFileMock = writeFile as Mock;
+			const existsMock = exists as Mock;
 			const keys = {
 				pk: Buffer.from('public key'),
 				sk: Buffer.from('secret key'),
@@ -266,7 +268,7 @@ describe('utils -> keys', () => {
 		});
 
 		it('should throw an error if the key pair already exists and replace is false', async () => {
-			const existsMock = exists as jest.Mock;
+			const existsMock = exists as Mock;
 			existsMock.mockReturnValue(true);
 
 			await expect(
@@ -286,8 +288,8 @@ describe('utils -> keys', () => {
 		});
 
 		it('should replace the existing key pairs if replace is true', async () => {
-			const existsMock = exists as jest.Mock;
-			const writeFileMock = writeFile as jest.Mock;
+			const existsMock = exists as Mock;
+			const writeFileMock = writeFile as Mock;
 			const keys = {
 				pk: Buffer.from('public key'),
 				sk: Buffer.from('secret key'),
@@ -309,11 +311,11 @@ describe('utils -> keys', () => {
 		});
 
 		it('should handle indexable key pairs', async () => {
-			const writeFileMock = writeFile as jest.Mock;
-			const existsMock = exists as jest.Mock;
-			const readAllMock = readAll as jest.Mock;
-			const versionExistsMock = versionExists as jest.Mock;
-			const writeMock = write as jest.Mock;
+			const writeFileMock = writeFile as Mock;
+			const existsMock = exists as Mock;
+			const readAllMock = readAll as Mock;
+			const versionExistsMock = versionExists as Mock;
+			const writeMock = write as Mock;
 			const keys = {
 				pk: Buffer.from('public key'),
 				sk: Buffer.from('secret key'),
@@ -357,9 +359,9 @@ describe('utils -> keys', () => {
 		});
 
 		it('should thrown an error if version exists', async () => {
-			const existsMock = exists as jest.Mock;
-			const readAllMock = readAll as jest.Mock;
-			const versionExistsMock = versionExists as jest.Mock;
+			const existsMock = exists as Mock;
+			const readAllMock = readAll as Mock;
+			const versionExistsMock = versionExists as Mock;
 			const keys = {
 				pk: Buffer.from('public key'),
 				sk: Buffer.from('secret key'),
@@ -379,8 +381,8 @@ describe('utils -> keys', () => {
 		});
 
 		it('should thrown an error if cannot write a file', async () => {
-			const existsMock = exists as jest.Mock;
-			const writeFileMock = writeFile as jest.Mock;
+			const existsMock = exists as Mock;
+			const writeFileMock = writeFile as Mock;
 			const keys = {
 				pk: Buffer.from('public key'),
 				sk: Buffer.from('secret key'),
@@ -397,11 +399,11 @@ describe('utils -> keys', () => {
 		});
 
 		it('should thrown an error if cannot write an index file', async () => {
-			const existsMock = exists as jest.Mock;
-			const readAllMock = readAll as jest.Mock;
-			const versionExistsMock = versionExists as jest.Mock;
-			const writeFileMock = writeFile as jest.Mock;
-			const writeMock = write as jest.Mock;
+			const existsMock = exists as Mock;
+			const readAllMock = readAll as Mock;
+			const versionExistsMock = versionExists as Mock;
+			const writeFileMock = writeFile as Mock;
+			const writeMock = write as Mock;
 			const keys = {
 				pk: Buffer.from('public key'),
 				sk: Buffer.from('secret key'),

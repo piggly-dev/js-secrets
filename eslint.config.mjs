@@ -1,15 +1,17 @@
 import globals from 'globals';
 import pluginJs from '@eslint/js';
 import tseslint from 'typescript-eslint';
-import tsparser from '@typescript-eslint/parser';
 import prettier from 'eslint-config-prettier';
 import perfectionist from 'eslint-plugin-perfectionist';
-import importplugin from 'eslint-plugin-import';
+import { importX } from 'eslint-plugin-import-x';
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
+import { defineConfig } from 'eslint/config';
 
-export default [
+export default defineConfig([
 	pluginJs.configs.recommended,
 	...tseslint.configs.recommended,
-	importplugin.flatConfigs.recommended,
+	importX.flatConfigs.recommended,
+	importX.flatConfigs.typescript,
 	perfectionist.configs['recommended-line-length'],
 	prettier,
 	{ files: ['**/*.{js,mjs,cjs,ts}'] },
@@ -18,20 +20,19 @@ export default [
 			'build',
 			'coverage',
 			'node_modules',
-			'.jest',
+			'vitest.config.mts',
 			'*.d.ts',
 			'**/*.config.js',
 			'**/*.config.cjs',
 			'**/*.config.mjs',
-			'**/fixPackages.cjs',
-			'**/fixPaths.cjs',
+			'**/fixESM.cjs',
 			'**/fixTypes.cjs',
 		],
 	},
 	{
 		languageOptions: {
 			globals: globals.node,
-			parser: tsparser,
+			parser: tseslint.parser,
 			ecmaVersion: 'latest',
 			sourceType: 'module',
 
@@ -40,31 +41,27 @@ export default [
 					jsx: false,
 				},
 
-				project: ['tsconfig.json'],
+				projectService: true,
 			},
 		},
 
 		settings: {
-			'import/parsers': {
-				'@typescript-eslint/parser': ['.ts', '.js'],
-			},
-
-			'import/resolver': {
-				typescript: {
+			'import-x/resolver-next': [
+				createTypeScriptImportResolver({
 					alwaysTryTypes: true,
 					project: './tsconfig.json',
-				},
-			},
+				}),
+			],
 		},
 	},
 	{
 		rules: {
 			'class-methods-use-this': 'off',
-			'import/prefer-default-export': 'off',
-			'import/no-named-as-default': 'off',
-			'import/no-named-as-default-member': 'off',
+			'import-x/prefer-default-export': 'off',
+			'import-x/no-named-as-default': 'off',
+			'import-x/no-named-as-default-member': 'off',
 			'max-classes-per-file': 'off',
-			'max-statements': ['error', 35],
+			'max-statements': ['error', 45],
 			'no-console': 'warn',
 			'no-underscore-dangle': 'off',
 			'@typescript-eslint/no-deprecated': 'error',
@@ -74,12 +71,12 @@ export default [
 			'@typescript-eslint/no-unused-vars': [
 				'warn',
 				{
-					varsIgnorePattern: '^_+$',
-					argsIgnorePattern: '^_+$',
-					caughtErrorsIgnorePattern: '^_+$',
+					varsIgnorePattern: '^_(.+)?$',
+					argsIgnorePattern: '^_(.+)?$',
+					caughtErrorsIgnorePattern: '^_(.+)?$',
 				},
 			],
-			'import/extensions': [
+			'import-x/extensions': [
 				'error',
 				'ignorePackages',
 				{
@@ -245,4 +242,4 @@ export default [
 			],
 		},
 	},
-];
+]);

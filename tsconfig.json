@@ -4,11 +4,12 @@
 		"module": "nodenext",
 		"strict": true,
 		"declaration": true,
-		"allowUnreachableCode": false,
-		"allowUnusedLabels": false,
 		"noUnusedLocals": true,
 		"noUnusedParameters": false,
+		"allowUnreachableCode": false,
+		"allowUnusedLabels": false,
 		"importHelpers": true,
+		"isolatedModules": true,
 		"moduleResolution": "nodenext",
 		"experimentalDecorators": true,
 		"esModuleInterop": true,
@@ -20,18 +21,18 @@
 		"outDir": "./dist/esm",
 		"paths": {
 			"@/*": ["./src/*"],
-			"#/*": ["./test/*"]
+			"#/*": ["./tests/*"]
 		},
 		"lib": ["esnext"],
-		"typeRoots": ["<rootDir>/src/types", "node_modules/@types"],
-		"types": ["node", "jest"]
+		"types": ["node", "vitest/globals"]
 	},
-	"include": ["./src/**/*", "./debug/**/*", "./test/**/*"],
-	"exclude": ["./node_modules/**/*", "./build/**/*"],
-	"ts-node": {
-		"require": ["tsconfig-paths/register"],
-		"files": true
-	},
+	"include": ["./src/**/*", "./test/**/*", "globals.d.ts", "./vitest.config.mts"],
+	"exclude": [
+		"./node_modules/**/*",
+		"./build/**/*",
+		"./coverage/**/*",
+		"./dist/**/*"
+	],
 	"tsc-alias": {
 		"resolveFullPaths": true
 	}

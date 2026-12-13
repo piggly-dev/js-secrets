@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 
+import { type Mock, vi } from 'vitest';
+
 import {
 	createPath,
 	removeFile,
@@ -8,23 +10,27 @@ import {
 	exists,
 } from '@/utils/file.js';
 
-jest.mock('fs', () => ({
-	existsSync: jest.fn(),
-	mkdirSync: jest.fn(),
-	readFile: jest.fn(),
-	unlink: jest.fn(),
-	writeFile: jest.fn(),
-}));
+vi.mock('node:fs', () => {
+	const mocked = {
+		existsSync: vi.fn(),
+		mkdirSync: vi.fn(),
+		readFile: vi.fn(),
+		unlink: vi.fn(),
+		writeFile: vi.fn(),
+	};
+
+	return { ...mocked, default: mocked };
+});
 
 describe('utils -> file', () => {
-	const existsSyncMocked = fs.existsSync as jest.Mock;
-	const mkdirSyncMocked = fs.mkdirSync as jest.Mock;
-	const readFileMocked = fs.readFile as unknown as jest.Mock;
-	const writeFileMocked = fs.writeFile as unknown as jest.Mock;
-	const unlinkMocked = fs.unlink as unknown as jest.Mock;
+	const existsSyncMocked = fs.existsSync as Mock;
+	const mkdirSyncMocked = fs.mkdirSync as Mock;
+	const readFileMocked = fs.readFile as unknown as Mock;
+	const writeFileMocked = fs.writeFile as unknown as Mock;
+	const unlinkMocked = fs.unlink as unknown as Mock;
 
 	afterEach(() => {
-		jest.resetAllMocks();
+		vi.resetAllMocks();
 	});
 
 	describe('createPath', () => {
