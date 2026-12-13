@@ -5,11 +5,9 @@
 		"strict": true,
 		"declaration": true,
 		"emitDeclarationOnly": true,
-		"declarationDir": "./dist/types",
 		"noUnusedLocals": true,
 		"noUnusedParameters": false,
 		"importHelpers": true,
-		"isolatedModules": true,
 		"moduleResolution": "bundler",
 		"experimentalDecorators": true,
 		"esModuleInterop": true,
@@ -23,17 +21,11 @@
 			"@/*": ["./src/*"]
 		},
 		"lib": ["esnext"],
-		"typeRoots": ["<rootDir>/src/types", "node_modules/@types"],
 		"types": ["node"]
 	},
 	"include": ["./src/**/*"],
 	"exclude": ["./node_modules/**/*", "./dist/**/*", "./test/**/*"],
 	"tsc-alias": {
-		"resolveFullPaths": false,
-		"replacers": {
-			"base-url": {
-				"enabled": false
-			}
-		}
+		"resolveFullPaths": true
 	}
 }
